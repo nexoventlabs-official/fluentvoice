@@ -1,0 +1,962 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>FluentVoice</title>
+    <link
+      rel="preconnect"
+      href="https://fonts.googleapis.com"
+    />
+    <link
+      rel="preconnect"
+      href="https://fonts.gstatic.com"
+      crossorigin
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://unpkg.com/wavesurfer.js@6.6.3/dist/wavesurfer.min.js"></script>
+    <script src="https://unpkg.com/wavesurfer.js@6.6.3/dist/plugin/wavesurfer.microphone.min.js"></script>
+    <style>
+      :root {
+        --navy: #1b2b5e;
+        --gold: #c9a84c;
+        --white: #ffffff;
+        --ink: #0f172a;
+        --slate: #455072;
+        --mild: #22c55e;
+        --moderate: #f59e0b;
+        --severe: #ef4444;
+        --card: rgba(255, 255, 255, 0.92);
+        --shadow: 0 24px 60px rgba(27, 43, 94, 0.18);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        font-family: "Plus Jakarta Sans", "Segoe UI", sans-serif;
+        color: var(--ink);
+        background: radial-gradient(circle at top left, #fff8e8 0%, #f5f7ff 40%, #f7fbff 100%);
+        min-height: 100vh;
+      }
+
+      body::before,
+      body::after {
+        content: "";
+        position: fixed;
+        width: 420px;
+        height: 420px;
+        border-radius: 50%;
+        opacity: 0.2;
+        z-index: -1;
+        filter: blur(0px);
+      }
+
+      body::before {
+        top: -120px;
+        right: -160px;
+        background: radial-gradient(circle, rgba(201, 168, 76, 0.55), rgba(201, 168, 76, 0));
+      }
+
+      body::after {
+        bottom: -180px;
+        left: -140px;
+        background: radial-gradient(circle, rgba(27, 43, 94, 0.4), rgba(27, 43, 94, 0));
+      }
+
+      .app {
+        max-width: 980px;
+        margin: 48px auto;
+        padding: 32px 40px 40px;
+        background: var(--card);
+        border-radius: 28px;
+        border: 1px solid rgba(27, 43, 94, 0.12);
+        box-shadow: var(--shadow);
+        backdrop-filter: blur(10px);
+      }
+
+      header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        margin-bottom: 28px;
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .logo {
+        width: 48px;
+        height: 48px;
+        border-radius: 16px;
+        background: linear-gradient(135deg, var(--navy), #233a7a);
+        color: var(--white);
+        display: grid;
+        place-items: center;
+        font-weight: 700;
+        letter-spacing: 0.5px;
+      }
+
+      .brand h1 {
+        margin: 0;
+        font-size: 24px;
+        font-weight: 700;
+        color: var(--navy);
+      }
+
+      .brand p {
+        margin: 4px 0 0;
+        color: var(--slate);
+        font-size: 14px;
+      }
+
+      .screen {
+        display: none;
+        animation: fadeUp 0.6s ease forwards;
+      }
+
+      .screen.active {
+        display: block;
+      }
+
+      .hero {
+        display: grid;
+        grid-template-columns: 1.1fr 0.9fr;
+        gap: 32px;
+        align-items: center;
+      }
+
+      .hero h2 {
+        font-size: 34px;
+        margin: 0 0 12px;
+        color: var(--navy);
+      }
+
+      .hero p {
+        font-size: 16px;
+        color: var(--slate);
+        line-height: 1.6;
+      }
+
+      .primary {
+        border: none;
+        background: linear-gradient(135deg, var(--gold), #e3c26b);
+        color: #1b1b1b;
+        font-weight: 700;
+        padding: 14px 22px;
+        border-radius: 999px;
+        cursor: pointer;
+        font-size: 16px;
+        box-shadow: 0 16px 30px rgba(201, 168, 76, 0.35);
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+      }
+
+      .primary:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 20px 34px rgba(201, 168, 76, 0.4);
+      }
+
+      .secondary {
+        border: 1px solid rgba(27, 43, 94, 0.2);
+        background: transparent;
+        color: var(--navy);
+        font-weight: 600;
+        padding: 12px 20px;
+        border-radius: 999px;
+        cursor: pointer;
+        font-size: 15px;
+        transition: background 0.2s ease;
+      }
+
+      .secondary:hover {
+        background: rgba(27, 43, 94, 0.06);
+      }
+
+      .record-button {
+        width: 180px;
+        height: 180px;
+        border-radius: 50%;
+        border: 8px solid rgba(27, 43, 94, 0.12);
+        background: radial-gradient(circle at 30% 30%, #ffe8a6 0%, var(--gold) 60%, #b48c33 100%);
+        color: #1b1b1b;
+        font-size: 18px;
+        font-weight: 700;
+        display: grid;
+        place-items: center;
+        cursor: pointer;
+        box-shadow: 0 24px 40px rgba(201, 168, 76, 0.35);
+        transition: transform 0.2s ease;
+      }
+
+      .record-button:hover {
+        transform: scale(1.03);
+      }
+
+      .record-panel {
+        display: grid;
+        gap: 20px;
+        align-items: center;
+        justify-items: center;
+      }
+
+      #waveform {
+        width: 100%;
+        height: 140px;
+        border-radius: 16px;
+        border: 1px solid rgba(27, 43, 94, 0.12);
+        background: #f8fafc;
+        display: grid;
+        place-items: center;
+        color: var(--slate);
+        font-size: 14px;
+      }
+
+      .timer {
+        font-size: 32px;
+        letter-spacing: 2px;
+        color: var(--navy);
+        font-weight: 600;
+      }
+
+      .processing {
+        display: grid;
+        place-items: center;
+        gap: 16px;
+        padding: 48px 0;
+      }
+
+      .spinner {
+        width: 56px;
+        height: 56px;
+        border-radius: 50%;
+        border: 6px solid rgba(27, 43, 94, 0.12);
+        border-top-color: var(--gold);
+        animation: spin 1s linear infinite;
+      }
+
+      .processing p {
+        margin: 0;
+        color: var(--slate);
+        font-size: 16px;
+      }
+
+      .report-header {
+        display: grid;
+        grid-template-columns: 1.1fr 0.9fr;
+        gap: 24px;
+        align-items: center;
+      }
+
+      .score-card {
+        display: grid;
+        gap: 16px;
+        justify-items: start;
+      }
+
+      .gauge {
+        --score: 0;
+        --severity-color: var(--moderate);
+        width: 220px;
+        height: 220px;
+        border-radius: 50%;
+        background: conic-gradient(var(--severity-color) calc(var(--score) * 1%), #e7ecf5 0);
+        display: grid;
+        place-items: center;
+        position: relative;
+      }
+
+      .gauge::before {
+        content: "";
+        width: 170px;
+        height: 170px;
+        border-radius: 50%;
+        background: var(--white);
+        box-shadow: inset 0 0 0 1px rgba(27, 43, 94, 0.08);
+        position: absolute;
+      }
+
+      .gauge-inner {
+        position: relative;
+        z-index: 1;
+        text-align: center;
+      }
+
+      .gauge-inner .score {
+        font-size: 40px;
+        font-weight: 700;
+        color: var(--navy);
+      }
+
+      .gauge-inner span {
+        display: block;
+        font-size: 13px;
+        color: var(--slate);
+        margin-top: 4px;
+      }
+
+      .badge {
+        padding: 6px 14px;
+        border-radius: 999px;
+        font-weight: 700;
+        font-size: 13px;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+      }
+
+      .badge.mild {
+        background: rgba(34, 197, 94, 0.16);
+        color: var(--mild);
+      }
+
+      .badge.moderate {
+        background: rgba(245, 158, 11, 0.16);
+        color: var(--moderate);
+      }
+
+      .badge.severe {
+        background: rgba(239, 68, 68, 0.16);
+        color: var(--severe);
+      }
+
+      .metric-card {
+        padding: 20px;
+        border-radius: 20px;
+        border: 1px solid rgba(27, 43, 94, 0.12);
+        background: var(--white);
+        display: grid;
+        gap: 16px;
+      }
+
+      .metric {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 12px;
+      }
+
+      .metric-value {
+        font-size: 28px;
+        font-weight: 700;
+        color: var(--navy);
+      }
+
+      .metric-label {
+        font-size: 14px;
+        color: var(--slate);
+        text-align: right;
+      }
+
+      .report-grid {
+        margin-top: 24px;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 20px;
+      }
+
+      .card {
+        padding: 18px;
+        border-radius: 18px;
+        border: 1px solid rgba(27, 43, 94, 0.12);
+        background: var(--white);
+        animation: fadeUp 0.7s ease forwards;
+        animation-delay: var(--delay, 0s);
+      }
+
+      .card h3 {
+        margin: 0 0 12px;
+        font-size: 16px;
+        color: var(--navy);
+      }
+
+      .card ul {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+        display: grid;
+        gap: 10px;
+      }
+
+      .card ul li {
+        padding: 10px 12px;
+        border-radius: 12px;
+        background: rgba(27, 43, 94, 0.06);
+        font-size: 14px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .card.wide {
+        grid-column: 1 / -1;
+      }
+
+      .transcript {
+        line-height: 1.6;
+        color: var(--slate);
+        margin: 0;
+      }
+
+      .report-actions {
+        margin-top: 24px;
+        display: flex;
+        justify-content: flex-end;
+      }
+
+      .status {
+        margin-top: 16px;
+        font-size: 14px;
+        color: var(--slate);
+        min-height: 20px;
+      }
+
+      .status.error {
+        color: var(--severe);
+      }
+
+      @keyframes fadeUp {
+        from {
+          opacity: 0;
+          transform: translateY(16px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+
+      @media (max-width: 900px) {
+        .hero {
+          grid-template-columns: 1fr;
+        }
+
+        .report-header {
+          grid-template-columns: 1fr;
+          justify-items: center;
+        }
+
+        .metric-card {
+          width: 100%;
+        }
+
+        .report-grid {
+          grid-template-columns: 1fr;
+        }
+
+        .card ul li {
+          flex-direction: column;
+          align-items: flex-start;
+        }
+      }
+
+      @media (max-width: 640px) {
+        .app {
+          margin: 24px 16px;
+          padding: 24px;
+        }
+
+        header {
+          flex-direction: column;
+          align-items: flex-start;
+        }
+
+        .hero h2 {
+          font-size: 28px;
+        }
+
+        .record-button {
+          width: 150px;
+          height: 150px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <header>
+        <div class="brand">
+          <div class="logo">FV</div>
+          <div>
+            <h1>FluentVoice</h1>
+            <p>Medical-grade fluency analysis in minutes.</p>
+          </div>
+        </div>
+      </header>
+
+      <section id="screen-home" class="screen active">
+        <div class="hero">
+          <div>
+            <h2>Capture speech. Measure fluency.</h2>
+            <p>
+              Record a short sample or upload audio to receive a clear fluency
+              score, severity assessment, and a timeline of disfluencies.
+            </p>
+          </div>
+          <div class="record-panel">
+            <button id="recordBtn" class="record-button">Record</button>
+            <button id="uploadBtn" class="secondary">Upload Audio</button>
+            <input id="fileInput" type="file" accept="audio/*" hidden />
+          </div>
+        </div>
+      </section>
+
+      <section id="screen-recording" class="screen">
+        <div class="record-panel">
+          <div id="waveform">Live waveform will appear here</div>
+          <div class="timer" id="recordTimer">00:00</div>
+          <button id="stopBtn" class="primary">Stop Recording</button>
+        </div>
+      </section>
+
+      <section id="screen-processing" class="screen">
+        <div class="processing">
+          <div class="spinner"></div>
+          <p>Analyzing your speech...</p>
+        </div>
+      </section>
+
+      <section id="screen-report" class="screen">
+        <div class="report-header">
+          <div class="score-card">
+            <div class="gauge" id="scoreGauge">
+              <div class="gauge-inner">
+                <div class="score" id="scoreValue">0</div>
+                <span>Fluency Score</span>
+              </div>
+            </div>
+            <div class="badge moderate" id="severityBadge">Moderate</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric">
+              <div class="metric-value" id="speechRate">0</div>
+              <div class="metric-label">Speech rate (wpm)</div>
+            </div>
+            <div class="metric">
+              <div class="metric-value" id="pauseCount">0</div>
+              <div class="metric-label">Pause count</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="report-grid">
+          <div class="card" style="--delay: 0.05s">
+            <h3>Timeline</h3>
+            <ul id="timelineList"></ul>
+          </div>
+          <div class="card" style="--delay: 0.12s">
+            <h3>Disfluencies</h3>
+            <ul id="disfluencyList"></ul>
+          </div>
+          <div class="card wide" style="--delay: 0.2s">
+            <h3>Transcript</h3>
+            <p class="transcript" id="transcriptText"></p>
+          </div>
+        </div>
+
+        <div class="report-actions">
+          <button id="recordAgainBtn" class="secondary">Record Again</button>
+        </div>
+      </section>
+
+      <div class="status" id="statusMsg"></div>
+    </div>
+
+    <script>
+      const API_URL = "PASTE_URL_HERE";
+
+      const screens = {
+        home: document.getElementById("screen-home"),
+        recording: document.getElementById("screen-recording"),
+        processing: document.getElementById("screen-processing"),
+        report: document.getElementById("screen-report"),
+      };
+
+      const recordBtn = document.getElementById("recordBtn");
+      const stopBtn = document.getElementById("stopBtn");
+      const uploadBtn = document.getElementById("uploadBtn");
+      const fileInput = document.getElementById("fileInput");
+      const statusMsg = document.getElementById("statusMsg");
+
+      const recordTimer = document.getElementById("recordTimer");
+      const scoreGauge = document.getElementById("scoreGauge");
+      const scoreValue = document.getElementById("scoreValue");
+      const severityBadge = document.getElementById("severityBadge");
+      const speechRate = document.getElementById("speechRate");
+      const pauseCount = document.getElementById("pauseCount");
+      const timelineList = document.getElementById("timelineList");
+      const disfluencyList = document.getElementById("disfluencyList");
+      const transcriptText = document.getElementById("transcriptText");
+      const recordAgainBtn = document.getElementById("recordAgainBtn");
+
+      let waveSurfer = null;
+      let mediaRecorder = null;
+      let mediaStream = null;
+      let recordChunks = [];
+      let timerInterval = null;
+      let elapsedSeconds = 0;
+      let micEventsBound = false;
+
+      const disfluencyIcons = {
+        block: "🔴",
+        prolongation: "🟣",
+        word_rep: "🟡",
+        sound_rep: "🔵",
+        interjection: "⚪",
+        pause: "⏸",
+      };
+
+      function showScreen(screenName) {
+        Object.values(screens).forEach((screen) => screen.classList.remove("active"));
+        screens[screenName].classList.add("active");
+      }
+
+      function setStatus(message, isError = false) {
+        statusMsg.textContent = message;
+        statusMsg.classList.toggle("error", isError);
+      }
+
+      function resetTimer() {
+        elapsedSeconds = 0;
+        recordTimer.textContent = "00:00";
+      }
+
+      function startTimer() {
+        clearInterval(timerInterval);
+        timerInterval = setInterval(() => {
+          elapsedSeconds += 1;
+          recordTimer.textContent = formatTime(elapsedSeconds);
+        }, 1000);
+      }
+
+      function stopTimer() {
+        clearInterval(timerInterval);
+      }
+
+      function formatTime(totalSeconds) {
+        const minutes = String(Math.floor(totalSeconds / 60)).padStart(2, "0");
+        const seconds = String(totalSeconds % 60).padStart(2, "0");
+        return `${minutes}:${seconds}`;
+      }
+
+      function resolveMicrophonePlugin() {
+        const candidates = [
+          window.WaveSurfer?.microphone,
+          window.WaveSurfer?.Microphone,
+          window.WaveSurferMicrophone,
+          window.MicrophonePlugin,
+        ];
+        return candidates.find((candidate) => candidate && typeof candidate.create === "function") || null;
+      }
+
+      function bindMicrophoneEvents(microphone) {
+        if (!microphone || micEventsBound || typeof microphone.on !== "function") {
+          return;
+        }
+        microphone.on("deviceReady", () => setStatus(""));
+        microphone.on("deviceError", () => setStatus("Microphone waveform unavailable.", true));
+        micEventsBound = true;
+      }
+
+      function formatTimestamp(value) {
+        const numeric = Number(value);
+        if (!Number.isFinite(numeric)) {
+          return null;
+        }
+        const safeSeconds = Math.max(0, Math.floor(numeric));
+        const minutes = Math.floor(safeSeconds / 60);
+        const seconds = String(safeSeconds % 60).padStart(2, "0");
+        return `${minutes}:${seconds}`;
+      }
+
+      function parseTimestamp(value) {
+        if (typeof value === "number") {
+          return value;
+        }
+        if (typeof value !== "string") {
+          return 0;
+        }
+        const parts = value.split(":").map((part) => Number(part));
+        if (parts.some((part) => Number.isNaN(part))) {
+          return 0;
+        }
+        if (parts.length === 2) {
+          return parts[0] * 60 + parts[1];
+        }
+        if (parts.length === 3) {
+          return parts[0] * 3600 + parts[1] * 60 + parts[2];
+        }
+        return Number(value) || 0;
+      }
+
+      function ensureWaveSurfer() {
+        if (waveSurfer) {
+          return true;
+        }
+        if (!window.WaveSurfer) {
+          setStatus("Waveform library failed to load.", true);
+          return false;
+        }
+        const microphonePlugin = resolveMicrophonePlugin();
+        if (!microphonePlugin) {
+          setStatus("Waveform plugin failed to load.", true);
+          return false;
+        }
+        const waveformEl = document.getElementById("waveform");
+        waveformEl.textContent = "";
+        waveSurfer = WaveSurfer.create({
+          container: "#waveform",
+          waveColor: "#c9a84c",
+          progressColor: "#c9a84c",
+          cursorColor: "#1b2b5e",
+          height: 120,
+          barWidth: 2,
+          barGap: 2,
+          interact: false,
+          plugins: [microphonePlugin.create()],
+        });
+        bindMicrophoneEvents(waveSurfer.microphone);
+        return true;
+      }
+
+      async function startWaveform(stream) {
+        const waveReady = ensureWaveSurfer();
+        if (!waveReady || !waveSurfer || !waveSurfer.microphone) {
+          return;
+        }
+        const microphone = waveSurfer.microphone;
+        bindMicrophoneEvents(microphone);
+        try {
+          if (stream && typeof microphone.gotStream === "function") {
+            microphone.gotStream(stream);
+          } else if (typeof microphone.start === "function") {
+            await microphone.start();
+          }
+        } catch (error) {
+          setStatus("Microphone waveform unavailable.", true);
+        }
+      }
+
+      async function startRecording() {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) {
+          setStatus("Recording is not supported in this browser.", true);
+          return;
+        }
+
+        setStatus("");
+        showScreen("recording");
+        resetTimer();
+        startTimer();
+        try {
+          mediaStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          setupRecorder(mediaStream);
+        } catch (error) {
+          stopTimer();
+          setStatus("Microphone access was denied. Use HTTPS or localhost.", true);
+          showScreen("home");
+          return;
+        }
+        await startWaveform(mediaStream);
+      }
+
+      function setupRecorder(stream) {
+        recordChunks = [];
+        mediaRecorder = new MediaRecorder(stream);
+        mediaRecorder.ondataavailable = (event) => {
+          if (event.data.size > 0) {
+            recordChunks.push(event.data);
+          }
+        };
+        mediaRecorder.onstop = () => {
+          const blob = new Blob(recordChunks, {
+            type: mediaRecorder.mimeType || "audio/webm",
+          });
+          cleanupRecording(stream);
+          analyzeAudio(blob, "recording.webm");
+        };
+        mediaRecorder.start();
+      }
+
+      function stopRecording() {
+        if (mediaRecorder && mediaRecorder.state === "recording") {
+          mediaRecorder.stop();
+        }
+        stopTimer();
+        if (waveSurfer && waveSurfer.microphone) {
+          waveSurfer.microphone.stop();
+        }
+      }
+
+      function cleanupRecording(stream) {
+        if (stream) {
+          stream.getTracks().forEach((track) => track.stop());
+        }
+        mediaStream = null;
+        mediaRecorder = null;
+      }
+
+      async function analyzeAudio(file, fileName = "audio.webm") {
+        if (!API_URL || API_URL.includes("PASTE_URL_HERE")) {
+          setStatus("Set the API URL inside the HTML before running analysis.", true);
+          showScreen("home");
+          return;
+        }
+
+        showScreen("processing");
+        setStatus("");
+
+        const formData = new FormData();
+        formData.append("audio", file, fileName);
+
+        try {
+          const response = await fetch(API_URL, {
+            method: "POST",
+            body: formData,
+          });
+
+          if (!response.ok) {
+            throw new Error("API request failed");
+          }
+
+          const data = await response.json();
+          renderReport(data);
+          showScreen("report");
+        } catch (error) {
+          setStatus("Analysis failed. Please try again.", true);
+          showScreen("home");
+        }
+      }
+
+      function severityFromScore(score) {
+        if (score > 75) return "mild";
+        if (score >= 50) return "moderate";
+        return "severe";
+      }
+
+      function renderReport(data) {
+        const score = Math.max(0, Math.min(100, Number(data.fluency_score) || 0));
+        const severity = (data.severity || severityFromScore(score)).toLowerCase();
+
+        scoreGauge.style.setProperty("--score", score);
+        scoreGauge.style.setProperty(
+          "--severity-color",
+          severity === "mild"
+            ? "var(--mild)"
+            : severity === "severe"
+            ? "var(--severe)"
+            : "var(--moderate)"
+        );
+
+        scoreValue.textContent = Math.round(score);
+        severityBadge.textContent = severity;
+        severityBadge.className = `badge ${severity}`;
+
+        speechRate.textContent = Number(data.speech_rate || 0);
+        const pauses = Array.isArray(data.pauses) ? data.pauses : [];
+        pauseCount.textContent = pauses.length;
+
+        const timeline = Array.isArray(data.timeline) ? data.timeline : [];
+        const normalizedTimeline = timeline
+          .map((item) => {
+            const timeValue = typeof item.time === "string" ? item.time : formatTimestamp(item.time);
+            if (!timeValue) {
+              return null;
+            }
+            return { time: timeValue, event: item.event || "" };
+          })
+          .filter(Boolean);
+
+        const pauseTimeline = pauses
+          .map((pause) => {
+            const timeValue = formatTimestamp(pause.start);
+            if (!timeValue) {
+              return null;
+            }
+            return { time: timeValue, event: "pause" };
+          })
+          .filter(Boolean);
+
+        const combinedTimeline = [...normalizedTimeline, ...pauseTimeline].sort(
+          (a, b) => parseTimestamp(a.time) - parseTimestamp(b.time)
+        );
+
+        timelineList.innerHTML = "";
+        if (!combinedTimeline.length) {
+          timelineList.innerHTML = "<li>No timeline events available</li>";
+        } else {
+          combinedTimeline.forEach((item) => {
+            const entry = document.createElement("li");
+            const icon = disfluencyIcons[item.event] ? `${disfluencyIcons[item.event]} ` : "";
+            entry.innerHTML = `<span>${item.time || "--:--"}</span><span>${icon}${item.event || ""}</span>`;
+            timelineList.appendChild(entry);
+          });
+        }
+
+        disfluencyList.innerHTML = "";
+        const disfluencies = Array.isArray(data.disfluencies) ? data.disfluencies : [];
+        const pauseItems = pauses.map((pause) => {
+          const startRaw = Number(pause.start);
+          const endRaw = Number(pause.end);
+          const durationRaw = Number(pause.duration);
+          const start = Number.isFinite(startRaw) ? startRaw : null;
+          let end = Number.isFinite(endRaw) ? endRaw : null;
+          if (end === null && start !== null && Number.isFinite(durationRaw)) {
+            end = start + durationRaw;
+          }
+          return {
+            type: "pause",
+            start,
+            end,
+          };
+        });
+        const combinedDisfluencies = [...disfluencies, ...pauseItems];
+
+        if (!combinedDisfluencies.length) {
+          disfluencyList.innerHTML = "<li>No disfluencies detected</li>";
+        } else {
+          combinedDisfluencies.forEach((item) => {
+            const entry = document.createElement("li");
+            const icon = disfluencyIcons[item.type] || "•";
+            const start = Number.isFinite(item.start) ? item.start.toFixed(1) : "--";
+            const end = Number.isFinite(item.end) ? item.end.toFixed(1) : "--";
+            entry.innerHTML = `<span>${icon} ${item.type || "event"}</span><span>${start}s - ${end}s</span>`;
+            disfluencyList.appendChild(entry);
+          });
+        }
+
+        transcriptText.textContent = data.transcript || "Transcript unavailable.";
+      }
+
+      recordBtn.addEventListener("click", startRecording);
+      stopBtn.addEventListener("click", stopRecording);
+
+      uploadBtn.addEventListener("click", () => fileInput.click());
+      fileInput.addEventListener("change", (event) => {
+        const file = event.target.files[0];
+        if (file) {
+          analyzeAudio(file, file.name);
+        }
+        fileInput.value = "";
+      });
+
+      recordAgainBtn.addEventListener("click", () => {
+        setStatus("");
+        showScreen("home");
+      });
+    </script>
+  </body>
+</html>
